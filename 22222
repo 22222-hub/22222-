@@ -1,0 +1,66 @@
+-- SERVICES
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local RootPart = Character:WaitForChild("HumanoidRootPart")
+
+-- SETTINGS (EDIT THESE!)
+local Settings = {
+    RockName = "GreenRock", -- Match EXACT name in your game
+    HitRange = 35,
+    PunchDelay = 0.4,
+    AntiAFK_Interval = 30, -- seconds
+    Enabled = true
+}
+
+-- ANTI-AFK FUNCTION
+local function AntiAFK()
+    while Settings.Enabled do
+        task.wait(Settings.AntiAFK_Interval)
+        if Humanoid.Health > 0 then
+            RootPart.CFrame = RootPart.CFrame * CFrame.new(0, 0.1, 0)
+            task.wait(0.1)
+            RootPart.CFrame = RootPart.CFrame * CFrame.new(0, -0.1, 0)
+            Humanoid:MoveTo(RootPart.Position + Vector3.new(math.random(-2,2),0,math.random(-2,2)))
+        end
+    end
+end
+
+-- FIND & HIT GREEN ROCK
+local function HitGreenRock()
+    while Settings.Enabled do
+        task.wait(Settings.PunchDelay)
+        local rocks = Workspace:GetDescendants()
+        local target = nil
+        local shortestDist = math.huge
+
+        for _, obj in ipairs(rocks) do
+            if obj.Name == Settings.RockName and obj:FindFirstChild("Hitbox") or obj:FindFirstChild("Part") then
+                local part = obj:FindFirstChild("Hitbox") or obj:FindFirstChild("Part") or obj
+                local dist = (RootPart.Position - part.Position).Magnitude
+                if dist < Settings.HitRange and dist < shortestDist then
+                    shortestDist = dist
+                    target = part
+                end
+            end
+        end
+
+        if target and Humanoid.Health > 0 then
+            -- Auto move & punch
+            Humanoid:MoveTo(target.Position)
+            task.wait(0.2)
+            -- Simulate punch/tool hit
+            fireclickdetector(target:FindFirstChildOfClass("ClickDetector"))
+            Humanoid:Activate()
+        end
+    end
+end
+
+-- START ALL FEATURES
+task.spawn(AntiAFK)
+task.spawn(HitGreenRock)
+
+print("✅ Auto Farm | Anti-AFK | Auto Punch | Green Rock Activated")
+
